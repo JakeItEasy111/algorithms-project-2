@@ -26,8 +26,9 @@ void assertTests(Graph g) {
 int main() { 
     assertTests(); //fails if either returns False  
 
-    std::vector<int> ns = {100, 500, 1000, 5000, 10000, 20000};
-    std::vector<int> ks = {5, 10, 20, 50};
+    std::vector<int> ns = {100, 500, 1000, 5000, 10000, 20000}; //size of input
+    std::vector<int> ks = {5, 10, 20, 50}; //# of neighbors
+    int xyRange = 100; 
 
     std::ofstream file("_result.csv");
 

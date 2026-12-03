@@ -21,8 +21,8 @@ class Graph {
         void generateGraph(int vertices, int range); //generates points 
         void addPoint(int x, int y);
         void addEdge(int u, int v, double w); 
-        std::vector<double> dijkstraAlgorithm(int start, int target);  
-        std::vector<double> aStarAlgorithm(int start, int target); 
+        double dijkstraAlgorithm(int start, int target);  
+        double aStarAlgorithm(int start, int target); 
         bool testMeDijkstra(std::vector<Point>); //testing function
         bool testMeAStar(std::vector<Point>);  //testing function 
         bool isEmpty() const; 
@@ -41,9 +41,8 @@ class Graph {
     protected:
         int gSize;
 
-        std::vector<Point> pointGraph; 
+        std::vector<Point> pointGraph; //for storing actual x, y coordinates of points  
         std::vector<std::vector<Edge>> adjacencyList; //after calculating k nearest, add weights to each here
-        std::vector<double> shortestDists; 
-        std::vector<Edge> shortestPath; 
-        std::vector<int> predecessors;
+        std::vector<int> predecessors; // for reconstructing shortest paths 
 };
+

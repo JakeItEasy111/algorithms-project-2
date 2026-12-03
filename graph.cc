@@ -6,11 +6,8 @@
 #include <limits>
 #include <algorithm> 
 
-//PUBLIC MEMBER FUNCTIONS
-
 //constructor
-Graph::Graph(int n, int range, int k){
-    gSize = n; 
+Graph::Graph(int n, int range, int k){ 
     generateGraph(n, range); 
 
     //calculate euclidean distance to k nearest points and add as edges 
@@ -26,8 +23,9 @@ Graph::Graph(int n, int range, int k){
 void Graph::generateGraph(int n, int range){
     
     //create graph
-    pointGraph = std::vector<Point>(n);
-    smallestWeight = std::vector<double>(size, std::numeric_limits<double>::max());
+    gSize = n;
+    pointGraph.reserve(n);
+    adjacencyList = std::vector<std::vector<Edge>>(n);
 
     //sample n random points as long and lat 
     for (int i = 0; i < n; i++) {
@@ -51,14 +49,94 @@ void addEdge(int u, int v, double w) {
 }
 
 //set start/target as lexographic min/max 
-std::vector<double> Graph::dijkstraAlgorithm(int start, int target){
-    
-    ;
+double Graph::dijkstraAlgorithm(int start, int target){
+    if (start == target) return 0
+
+    //use adjacency list for neighboring vertices 
+    std::priority_queue<std::pair<double, int>, std::vector<std::pair<float, int>>, std::greater<>> pq;
+    //determines which vertex to explore next
+    std::vector<double> d = std::vector<double>(gSize, std::numeric_limits<double>::infinity()); 
+    //stores shortest dists from source to every vertex
+
+    //initialization 
+    d[start] = 0;
+    pq.push({0.0, start});
+
+    //extract from pq/heap 
+    while (!pq.empty()) {
+
+        //pop next  
+        auto [dist, u] = pq.top();
+        pq.pop(); 
+
+        if (dist > d[u]) continue;
+
+        //relaxation 
+        for (const Edge& e : adjacencyList[u]) {
+
+            int v = e.v_idx;
+            double w = e.weight;
+
+            double newDist = d[u] + w;
+
+            if (newDist < d[v]) {
+                d[v] = newDist;
+                pq.push({d[v], v});
+            }
+        }
+    }
+
+    return d[target];
 }
 
 //set start/target as lexographic min/max 
-std::vector<double> Graph::aStarAlgorithm(int start, int target){
-    ;
+double Graph::aStarAlgorithm(int start, int target){
+    if (start == target) return 0
+
+    //use adjacency list for neighboring vertices 
+    std::priority_queue<std::pair<double, int>, std::vector<std::pair<float, int>>, std::greater<>> f;
+    //determines which vertex to explore next
+    std::vector<double> d = std::vector<double>(gSize, std::numeric_limits<double>::infinity()); 
+    //stores shortest dists from source to every vertex
+    std::vector<double> h = std::vector<double>(gSize); 
+    //euclidean distance to target t 
+
+    //initialization 
+    Point t = pointGraph[target]; 
+    d[start] = 0;
+    h[target] = 0; 
+    f.push(euclideanDist(start, t));
+
+    //extract from pq/heap 
+    while (!f.empty()) {
+
+        //pop next  
+        auto [heur, u] = f.top();
+        f.pop(); 
+
+        if (heur > h[u]) continue;
+
+        double heuristic = euclideanDist(pointGraph[u], t);
+        h[u] = heuristic; 
+        double priority = d[u] + heuristic; 
+        f.push({priority, u});
+
+        //relaxation 
+        for (const Edge& e : adjacencyList[u]) {
+
+            int v = e.v_idx;
+            double w = e.weight;
+
+            double newDist = d[u] + w;
+
+            if (newDist < d[v]) {
+                d[v] = newDist;
+                f.push({(d[v] + h[v]), v});
+            }
+        }
+    }
+
+    return d[target];
 }
 
 bool Graph::testMeDijkstra(std::vector<Point>){
@@ -112,14 +190,16 @@ void Graph::clearGraph() {
 
 // PRIVATE MEMBER FUNCTIONS
 
-std::vector<int> Graph::kNearestPoints(int k, int src_idx) 
+std::vector<Edge> Graph::kNearestPoints(int k, int src_idx) 
 {
     Point src = pointGraph[src_idx]; 
     std::vector<std::pair<double, int>> distancePairs; 
-    std::vector<int> closestK; 
+    std::vector<Edge> closestK; 
 
     //populate list of distances 
     for (int i = 0; i < gSize; i++) { 
+        if (i == src_idx) continue; //don't add src to distancePairs at all 
+
         Point p = pointGraph[i];
         
         double d = euclideanDist(p, src); 
@@ -132,7 +212,7 @@ std::vector<int> Graph::kNearestPoints(int k, int src_idx)
 
     //take shortest distance k as the indices of the points 
     for( int i = 0; i < std::min(k, gSize); i++) {
-        closestK.push_back(distancePairs[i].second);  
+        closestK.push_back({src_idx, distancePairs[i].second, distancePairs[i].first});  
     }
     
     return closestK; 
@@ -140,8 +220,9 @@ std::vector<int> Graph::kNearestPoints(int k, int src_idx)
 
 double Graph::euclideanDist(Point u, Point v)
 {
-    double norm = std::pow((u.x - v.x), 2) - std::pow((u.y - v.y), 2);
-    return std::sqrt(norm); 
+    double dx = u.x - v.x;
+    double dy = u.y - v.y;
+    return std::sqrt((dx*dx) + (dy*dy)); 
 }
 
 int Graph::lexographicMin ()
@@ -151,7 +232,7 @@ int Graph::lexographicMin ()
 
     for (int i = 1; i < gSize; i++) {
         Point p = pointGraph[i]; 
-        Point prev = pointGraph[maxIdx]; 
+        Point prev = pointGraph[minIdx]; 
         
         if (p.x < prev.x) || (p.x == prev.x && p.y < prev.y) {
             lxgMin = p; 
@@ -166,7 +247,6 @@ int Graph::lexographicMax ()
     Point lxgMax = pointGraph[0];
     int maxIdx = 0;
 
-
     for (int i = 1; i < gSize; i++) {
         Point p = pointGraph[i]; 
         Point prev = pointGraph[maxIdx]; 
@@ -178,3 +258,5 @@ int Graph::lexographicMax ()
     }
     return maxIdx; 
 }
+
+
