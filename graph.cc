@@ -5,15 +5,18 @@
 #include <cmath> 
 #include <limits>
 #include <algorithm> 
+#include <queue>
 
 //constructor
-Graph::Graph(int n, int range, int k){ 
+Graph::Graph(int n, int range){ 
     generateGraph(n, range); 
+}
 
+void Graph::fillAdjacencyList(int k){
+    adjacencyList = std::vector<std::vector<Edge>>(gSize);
     //calculate euclidean distance to k nearest points and add as edges 
     for (int i = 0; i < gSize; i++) {
-        Point p = pointGraph.at(i);
-        std::vector<Edge> kNearest = kNearestPoints(k, p); 
+        std::vector<Edge> kNearest = kNearestPoints(k, i); 
         for (Edge np_edge : kNearest) {
             adjacencyList.at(i).push_back(np_edge);
         }
@@ -25,11 +28,11 @@ void Graph::generateGraph(int n, int range){
     //create graph
     gSize = n;
     pointGraph.reserve(n);
-    adjacencyList = std::vector<std::vector<Edge>>(n);
+    predecessors.assign(n, -1);
 
     //sample n random points as long and lat 
     for (int i = 0; i < n; i++) {
-        addPoint(Util.randomInRange(range), Util.randomInRange(range)); 
+        addPoint(Util::randomInRange(range), Util::randomInRange(range)); 
     }
 }
 
@@ -40,7 +43,7 @@ void Graph::addPoint(int x, int y) {
 
 //add edge v, w to adjacencyList[u] 
 // undirectional 
-void addEdge(int u, int v, double w) {
+void Graph::addEdge(int u, int v, double w) {
     Edge e = {u, v, w}; 
     Edge e2 = {v, u, w};
 
@@ -50,10 +53,10 @@ void addEdge(int u, int v, double w) {
 
 //set start/target as lexographic min/max 
 double Graph::dijkstraAlgorithm(int start, int target){
-    if (start == target) return 0
+    if (start == target) return 0;
 
     //use adjacency list for neighboring vertices 
-    std::priority_queue<std::pair<double, int>, std::vector<std::pair<float, int>>, std::greater<>> pq;
+    std::priority_queue<std::pair<double, int>, std::vector<std::pair<double, int>>, std::greater<>> pq;
     //determines which vertex to explore next
     std::vector<double> d = std::vector<double>(gSize, std::numeric_limits<double>::infinity()); 
     //stores shortest dists from source to every vertex
@@ -61,40 +64,42 @@ double Graph::dijkstraAlgorithm(int start, int target){
     //initialization 
     d[start] = 0;
     pq.push({0.0, start});
-
-    //extract from pq/heap 
+ 
     while (!pq.empty()) {
 
-        //pop next  
+        //pop u  
         auto [dist, u] = pq.top();
         pq.pop(); 
 
-        if (dist > d[u]) continue;
+        if (dist > d[u]) continue; 
+
+        if (u == target) break; 
 
         //relaxation 
         for (const Edge& e : adjacencyList[u]) {
 
-            int v = e.v_idx;
-            double w = e.weight;
+            int v = e.v_idx; //to-node 
+            double w = e.weight; //distance 
 
-            double newDist = d[u] + w;
+            double newDist = dist + w;
 
             if (newDist < d[v]) {
                 d[v] = newDist;
+                predecessors[v] = u;
+
                 pq.push({d[v], v});
             }
         }
     }
-
     return d[target];
 }
 
 //set start/target as lexographic min/max 
 double Graph::aStarAlgorithm(int start, int target){
-    if (start == target) return 0
+    if (start == target) return 0;
 
     //use adjacency list for neighboring vertices 
-    std::priority_queue<std::pair<double, int>, std::vector<std::pair<float, int>>, std::greater<>> f;
+    std::priority_queue<std::pair<double, int>, std::vector<std::pair<double, int>>, std::greater<>> f;
     //determines which vertex to explore next
     std::vector<double> d = std::vector<double>(gSize, std::numeric_limits<double>::infinity()); 
     //stores shortest dists from source to every vertex
@@ -105,32 +110,33 @@ double Graph::aStarAlgorithm(int start, int target){
     Point t = pointGraph[target]; 
     d[start] = 0;
     h[target] = 0; 
-    f.push(euclideanDist(start, t));
+    f.push({euclideanDist(pointGraph[start], t), start});
 
-    //extract from pq/heap 
+    for (int i = 0; i < gSize; i++) {
+        h[i] = euclideanDist(pointGraph[i], t);
+    }
+
+    //extract from heap keyed by f 
     while (!f.empty()) {
 
-        //pop next  
-        auto [heur, u] = f.top();
+        //pop u  
+        auto [prio, u] = f.top();
         f.pop(); 
 
-        if (heur > h[u]) continue;
+        if (prio > d[u] + h[u]) continue; //not sure if this should still check for distance? 
 
-        double heuristic = euclideanDist(pointGraph[u], t);
-        h[u] = heuristic; 
-        double priority = d[u] + heuristic; 
-        f.push({priority, u});
+        if (u == target) break; 
 
         //relaxation 
         for (const Edge& e : adjacencyList[u]) {
 
             int v = e.v_idx;
-            double w = e.weight;
-
-            double newDist = d[u] + w;
+            double newDist = d[u] + e.weight;
 
             if (newDist < d[v]) {
                 d[v] = newDist;
+                predecessors[v] = u;
+
                 f.push({(d[v] + h[v]), v});
             }
         }
@@ -139,52 +145,79 @@ double Graph::aStarAlgorithm(int start, int target){
     return d[target];
 }
 
-bool Graph::testMeDijkstra(std::vector<Point>){
-    return true //REPLACE ME
+double Graph::testMeDijkstra(std::vector<Point> points, int k){
+    int n = points.size(); 
+    pointGraph = points; 
+    gSize = n; 
+    predecessors.assign(n, -1);
+    adjacencyList = std::vector<std::vector<Edge>>(n);
 
-
-
-
+    fillAdjacencyList(k); 
+    return dijkstraAlgorithm(lexographicMin(), lexographicMax());
 }
 
-bool Graph::testMeAStar(std::vector<Point>){
-    return true; //REPLACE ME
+double Graph::testMeAStar(std::vector<Point> points, int k){
+    int n = points.size(); 
+    pointGraph = points; 
+    gSize = n; 
+    predecessors.assign(n, -1);
+    adjacencyList = std::vector<std::vector<Edge>>(n);
 
-
-
-
+    fillAdjacencyList(k); 
+    return aStarAlgorithm(lexographicMin(), lexographicMax());
 }
+
 
 bool Graph::isEmpty() const {
-    if (gSize == 0) return true; 
+    if (gSize == 0) return true; else return false; 
 } 
 
 //make sure to print max_double as INF
 void Graph::printGraph() const {
-    ; 
-}
- 
-void Graph::printShortestPath() const {
-    ;
+    if (isEmpty()) return; 
+
+    for (const Point& p : pointGraph){
+        std::cout << "(" << p.x << "," << p.y << ") "; 
+    }
 }
 
-void Graph::printShortestPathLength() const {
-    ;
+void Graph::printShortestPath(int src, int target) const {
+    printGraph(); 
+
+    int node = target; 
+    std::vector<int> path; 
+    while (predecessors[node] != node) {
+        path.push_back(node);
+        node = predecessors[node];
+    }
+    std:: reverse(path.begin(), path.end());
+
+    for (int node : path){
+        std::cout << node << " "; 
+    }
+}
+
+std::vector<Point> Graph::getPointGraph() const {
+    return pointGraph; 
+}
+
+void Graph::clearAdjacencyList(){
+    if (adjacencyList.size() == 0) return;
+
+    for(int i = 0; i < gSize; i++){
+        adjacencyList[i].clear();
+    }
+    adjacencyList.clear(); 
 }
 
 void Graph::clearGraph() {
-    for(int i = 0; i < gSize; i++){
-        pointGraph[i].clear(); 
-        adjacencyList[i].clear();
-    }
     pointGraph.clear(); 
-    adjacencyList.clear(); 
-    smallestWeight.clear(); 
     gSize = 0; 
+    clearAdjacencyList(); 
 }
 
 //destructor
-~Graph::Graph(){
+Graph::~Graph(){
     clearGraph(); 
 };
 
@@ -234,7 +267,7 @@ int Graph::lexographicMin ()
         Point p = pointGraph[i]; 
         Point prev = pointGraph[minIdx]; 
         
-        if (p.x < prev.x) || (p.x == prev.x && p.y < prev.y) {
+        if ((p.x < prev.x) || (p.x == prev.x && p.y < prev.y)) {
             lxgMin = p; 
             minIdx = i; 
         }
@@ -251,12 +284,10 @@ int Graph::lexographicMax ()
         Point p = pointGraph[i]; 
         Point prev = pointGraph[maxIdx]; 
         
-        if (p.x > prev.x) || (p.x == prev.x && p.y > prev.y) {
+        if ((p.x > prev.x) || (p.x == prev.x && p.y > prev.y)) {
             lxgMax = p; 
             maxIdx = i; 
         }
     }
     return maxIdx; 
 }
-
-

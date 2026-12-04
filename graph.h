@@ -17,26 +17,28 @@ class Graph {
 
     public:
 
-        Graph(int n, int range, int k); //prepares graphs for dijkstra and A*
+        Graph(int n, int range); //prepares graphs for dijkstra and A*
         void generateGraph(int vertices, int range); //generates points 
+        void fillAdjacencyList(int k); 
         void addPoint(int x, int y);
         void addEdge(int u, int v, double w); 
+        int lexographicMin(); //pick the smallest x and break ties by y if needed
+        int lexographicMax(); //pick the largest x and break ties by y if needed
         double dijkstraAlgorithm(int start, int target);  
         double aStarAlgorithm(int start, int target); 
-        bool testMeDijkstra(std::vector<Point>); //testing function
-        bool testMeAStar(std::vector<Point>);  //testing function 
+        double testMeDijkstra(std::vector<Point> points, int k=10); //testing function
+        double testMeAStar(std::vector<Point> points, int k=10);  //testing function 
         bool isEmpty() const; 
         void printGraph() const; //prints graph as-is
-        void printShortestPath() const; //prints the entire path creates by either alg
-        void printShortestPathLength() const; //prints smallest distances 
+        void printShortestPath(int src, int target) const;
+        std::vector<Point> getPointGraph() const; 
+        void clearAdjacencyList(); //clears adjacency list 
         void clearGraph(); //clears graph 
         ~Graph(); //just clears graph
 
     private: 
-        std::vector<int> kNearestPoints(int k, int src_idx);  
+        std::vector<Edge> kNearestPoints(int k, int src_idx);  
         double euclideanDist(Point u, Point v); 
-        int lexographicMin(); //pick the smallest x and break ties by y if needed
-        int lexographicMax(); //pick the largest x and break ties by y if needed
 
     protected:
         int gSize;

@@ -1,6 +1,7 @@
 #pragma once 
 #include <vector>
 #include <iostream> 
+#include <random>
 
 class Util {
 
@@ -14,4 +15,4 @@ public:
 
         return dist(gen);
     }
-}
+};
